@@ -46,6 +46,12 @@ jobs:
       - run: pnpm test
       - run: pnpm run lint
       - run: pnpm run build
+      # Only a release runs the publish job, so run its command here without
+      # publishing. This checks the flags, devEngines, the prepublishOnly script
+      # and the packing. It does not check the token exchange, the signing or
+      # the upload. This job has no id-token permission, so pnpm warns that it
+      # skipped OIDC.
+      - run: pnpm publish --provenance --no-git-checks --dry-run
       - run: pnpm run build:docs
 
   publish:
