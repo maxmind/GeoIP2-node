@@ -13,6 +13,9 @@ packages:
 #
 # engineStrict makes an incompatible engines.node a hard install failure, this
 # package's own included: without it the root "node": ">=22" only warns, so
-# deleting this setting silently weakens that guard. engines.pnpm is enforced
-# either way.
+# deleting this setting silently weakens that guard.
+#
+# package.json sets devEngines.packageManager with onFail "error". Keep onFail
+# explicit: without it, pnpm 11 switches to the pnpm version in pnpm-lock.yaml
+# and bypasses mise.lock. pnpm 10 ignores devEngines.packageManager.
 engineStrict: true
