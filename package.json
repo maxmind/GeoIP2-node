@@ -13,7 +13,7 @@
   "homepage": "https://github.com/maxmind/GeoIP2-node",
   "repository": {
     "type": "git",
-    "url": "https://github.com/maxmind/GeoIP2-node.git"
+    "url": "git+https://github.com/maxmind/GeoIP2-node.git"
   },
   "author": "MaxMind",
   "license": "Apache-2.0",
