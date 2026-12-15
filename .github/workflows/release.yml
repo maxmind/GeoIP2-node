@@ -84,6 +84,12 @@ jobs:
           dirname "$pnpm_bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
+      # pnpm gives every release the "latest" dist-tag. npm refused to do that
+      # for a prerelease, so refuse it here.
+      - name: Refuse a prerelease version
+        run: |
+          version=$(jq -er '.version' package.json)
+          case "$version" in *-*) echo "$version is a prerelease." >&2; exit 1 ;; esac
       # pnpm uses npm Trusted Publishing (OIDC), so there is no long-lived token
       # to store. --provenance makes the provenance statement mandatory.
       # Without it, pnpm decides at run time and can publish without one.

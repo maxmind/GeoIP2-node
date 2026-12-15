@@ -54,7 +54,7 @@ fi
 changelog=$(cat CHANGELOG.md)
 
 # GeoIP2-node format: "6.3.0 (2025-11-20)" followed by "---"
-regex='([0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+)?) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)'
+regex='([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)'
 
 if [[ ! $changelog =~ $regex ]]; then
     echo "Could not find version/date in CHANGELOG.md!"
@@ -63,6 +63,11 @@ fi
 
 version="${BASH_REMATCH[1]}"
 date="${BASH_REMATCH[3]}"
+
+if [[ $version == *-* ]]; then
+    echo "Error: $version is a prerelease. The publish workflow refuses a prerelease."
+    exit 1
+fi
 
 # Extract release notes: everything after the "---" line until the next version header
 notes=$(awk -v ver="$version" '
