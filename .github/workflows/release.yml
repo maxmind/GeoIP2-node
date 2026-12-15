@@ -96,6 +96,19 @@ jobs:
         run: |
           version=$(jq -er '.version' package.json)
           case "$version" in *-*) echo "$version is a prerelease." >&2; exit 1 ;; esac
+      # npm also refused a version that is not higher than the highest published
+      # version. pnpm does not, and that version would take the "latest"
+      # dist-tag. This workflow publishes no other dist-tag, so compare with
+      # "latest".
+      - name: Refuse a version that is not higher than "latest"
+        run: |
+          name=$(jq -er '.name' package.json)
+          version=$(jq -er '.version' package.json)
+          latest=$(pnpm view "$name@latest" version --use-stderr)
+          if ! printf '%s\n%s\n' "$latest" "$version" | sort -V -C -u; then
+            echo "$version is not higher than $latest." >&2
+            exit 1
+          fi
       # pnpm uses npm Trusted Publishing (OIDC), so there is no long-lived token
       # to store. --provenance makes the provenance statement mandatory.
       # Without it, pnpm decides at run time and can publish without one.

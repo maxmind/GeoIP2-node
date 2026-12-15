@@ -32,6 +32,7 @@ fi
 
 check_command node
 check_command pnpm
+check_command jq
 
 # Check that we're not on the main branch
 current_branch=$(git branch --show-current)
@@ -66,6 +67,13 @@ date="${BASH_REMATCH[3]}"
 
 if [[ $version == *-* ]]; then
     echo "Error: $version is a prerelease. The publish workflow refuses a prerelease."
+    exit 1
+fi
+
+name=$(jq -er '.name' package.json)
+latest=$(pnpm view "$name@latest" version --use-stderr)
+if ! printf '%s\n%s\n' "$latest" "$version" | sort -V -C -u; then
+    echo "Error: $version is not higher than $latest, the published latest version."
     exit 1
 fi
 
