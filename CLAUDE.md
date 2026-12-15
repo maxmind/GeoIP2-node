@@ -328,10 +328,12 @@ Note: Precious is already set up and handles code formatting and linting. Use `p
 
 - **Node.js 22+** required (targets active LTS: 22, 24)
 - **pnpm 11+** required. It is pinned in `mise.toml`, so `mise install`
-  provides it. Use pnpm for all local dependency management; do not use npm or
-  corepack. The release workflow is the one exception: it publishes with
-  `npm publish --provenance`. pnpm 11 supports OIDC natively, so that is a
-  deliberate hold on a release path CI never runs, not a limitation.
+  provides it. Do not use npm or corepack. The release workflow also uses
+  pnpm: it publishes with `pnpm publish`.
+  `devEngines.packageManager` makes npm refuse to run here. pnpm 10 ignores
+  it, so no check stops pnpm 10. Do not use it: older pnpm 10 releases cannot
+  read `pnpm-lock.yaml`, and newer ones remove its first document when they
+  write it.
 - Uses Node.js built-in `fetch` (no external HTTP libraries)
 - TypeScript 6.x
 
