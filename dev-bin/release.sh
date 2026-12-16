@@ -32,6 +32,7 @@ fi
 
 check_command node
 check_command pnpm
+check_command jq
 
 # Check that we're not on the main branch
 current_branch=$(git branch --show-current)
@@ -54,7 +55,7 @@ fi
 changelog=$(cat CHANGELOG.md)
 
 # GeoIP2-node format: "6.3.0 (2025-11-20)" followed by "---"
-regex='([0-9]+\.[0-9]+\.[0-9]+(-[a-zA-Z0-9]+)?) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)'
+regex='([0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?) \(([0-9]{4}-[0-9]{2}-[0-9]{2})\)'
 
 if [[ ! $changelog =~ $regex ]]; then
     echo "Could not find version/date in CHANGELOG.md!"
@@ -63,6 +64,18 @@ fi
 
 version="${BASH_REMATCH[1]}"
 date="${BASH_REMATCH[3]}"
+
+if [[ $version == *-* ]]; then
+    echo "Error: $version is a prerelease. The publish workflow refuses a prerelease."
+    exit 1
+fi
+
+name=$(jq -er '.name' package.json)
+latest=$(pnpm view "$name@latest" version --use-stderr)
+if ! printf '%s\n%s\n' "$latest" "$version" | sort -V -C -u; then
+    echo "Error: $version is not higher than $latest, the published latest version."
+    exit 1
+fi
 
 # Extract release notes: everything after the "---" line until the next version header
 notes=$(awk -v ver="$version" '
@@ -85,7 +98,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 # Update version in package.json
-current_version=$(node -p "require('./package.json').version")
+current_version=$(jq -er '.version' package.json)
 if [ "$current_version" != "$version" ]; then
     echo "Updating version in package.json from $current_version to $version..."
     pnpm version "$version" --no-git-tag-version
@@ -94,7 +107,7 @@ fi
 # Verify package.json is now at the target version. This distinguishes the
 # benign "already bumped" case (nothing to commit) from a version update that
 # silently failed to take effect.
-actual_version=$(node -p "require('./package.json').version")
+actual_version=$(jq -er '.version' package.json)
 if [ "$actual_version" != "$version" ]; then
     echo "Error: package.json version is $actual_version but expected $version." >&2
     exit 1

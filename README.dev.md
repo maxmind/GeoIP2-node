@@ -13,12 +13,12 @@
    - Update the version in `package.json`
    - Build and test
    - Commit changes and push
-   - Create a GitHub release (which triggers the npm publish workflow)
+   - Create a GitHub release (which triggers the publish workflow)
 6. Merge the release PR after the workflow succeeds.
 7. Verify the release on [npm](https://www.npmjs.com/package/@maxmind/geoip2-node).
 
 Note: Publishing is done via GitHub Actions using npm Trusted Publishing
-(OIDC). Manual `npm publish` is not supported.
+(OIDC). Manual publishing is not supported.
 
 ## Development setup
 
@@ -26,10 +26,6 @@ Dependencies are managed with pnpm, pinned in `mise.toml`. Run `mise install`
 to get it, then `pnpm install`. Do not use npm or corepack: the repo is a pnpm
 workspace (`e2e/js` and `e2e/ts` are members) with a single root
 `pnpm-lock.yaml`, and npm cannot resolve their `workspace:*` dependency.
-
-Publishing is the one exception. `release.yml` calls `npm publish --provenance`.
-pnpm 11 supports OIDC trusted publishing, but that change will be made in a
-future issue.
 
 ## Supported development platforms
 

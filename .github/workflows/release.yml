@@ -21,7 +21,7 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          node-version: 22
+          node-version: 24
           package-manager-cache: false
       # Install only pnpm, not the repo's full toolchain — Node comes from
       # actions/setup-node. See mise.toml [tools] comment for why.
@@ -46,6 +46,12 @@ jobs:
       - run: pnpm test
       - run: pnpm run lint
       - run: pnpm run build
+      # Only a release runs the publish job, so run its command here without
+      # publishing. This checks the flags, devEngines, the prepublishOnly script
+      # and the packing. It does not check the token exchange, the signing or
+      # the upload. This job has no id-token permission, so pnpm warns that it
+      # skipped OIDC.
+      - run: pnpm publish --provenance --no-git-checks --dry-run
       - run: pnpm run build:docs
 
   publish:
@@ -63,14 +69,8 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
-          # npm Trusted Publishing needs npm >= 11.5.1 and Node >= 22.14.0.
-          # Node 24 bundles a new enough npm; Node 22 does not, which is why
-          # `npm install -g npm@latest` is gone (zizmor adhoc-packages). The
-          # bundled version moves each 24.x, so it is asserted before publish.
           node-version: 24
           package-manager-cache: false
-          # Writes the .npmrc that OIDC publishing needs.
-          registry-url: 'https://registry.npmjs.org'
       # Install only pnpm, not the repo's full toolchain — Node comes from
       # actions/setup-node. See mise.toml [tools] comment for why.
       - name: Setup mise
@@ -90,18 +90,34 @@ jobs:
           dirname "$pnpm_bin" >> "$GITHUB_PATH"
       - run: pnpm install --frozen-lockfile
       - run: pnpm run build
-      # Assert rather than trust the npm that setup-node's `node-version` pin
-      # bundled: a Node downgrade would otherwise only surface during a real
-      # release. Sits immediately before the publish so nothing can change PATH.
-      - name: Verify npm supports trusted publishing
+      # pnpm gives every release the "latest" dist-tag. npm refused to do that
+      # for a prerelease, so refuse it here.
+      - name: Refuse a prerelease version
         run: |
-          npm_version=$(npm --version)
-          echo "npm $npm_version (need >= 11.5.1 for OIDC trusted publishing)"
-          printf '11.5.1\n%s\n' "$npm_version" | sort -V -C
-      # Publishing deliberately stays on the npm CLI; adopting pnpm's own OIDC
-      # support is a separate follow-up issue. npm publish is safe in a
-      # pnpm-installed tree: it packs only `files: ["dist"]`, reads no lockfile.
-      - run: npm publish --provenance
+          version=$(jq -er '.version' package.json)
+          case "$version" in *-*) echo "$version is a prerelease." >&2; exit 1 ;; esac
+      # npm also refused a version that is not higher than the highest published
+      # version. pnpm does not, and that version would take the "latest"
+      # dist-tag. This workflow publishes no other dist-tag, so compare with
+      # "latest".
+      - name: Refuse a version that is not higher than "latest"
+        run: |
+          name=$(jq -er '.name' package.json)
+          version=$(jq -er '.version' package.json)
+          latest=$(pnpm view "$name@latest" version --use-stderr)
+          if ! printf '%s\n%s\n' "$latest" "$version" | sort -V -C -u; then
+            echo "$version is not higher than $latest." >&2
+            exit 1
+          fi
+      # pnpm uses npm Trusted Publishing (OIDC), so there is no long-lived token
+      # to store. --provenance makes the provenance statement mandatory.
+      # Without it, pnpm decides at run time and can publish without one.
+      # --no-git-checks is necessary because a release checks out a tag, and
+      # pnpm refuses to publish from a detached HEAD.
+      # If the token exchange fails, pnpm prints only a "Skipped OIDC" warning.
+      # The upload then fails because it has no credentials, so look for that
+      # warning first.
+      - run: pnpm publish --provenance --no-git-checks
       - run: pnpm run build:docs
       - name: Deploy docs to gh-pages
         uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
