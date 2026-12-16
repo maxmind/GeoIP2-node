@@ -98,7 +98,7 @@ if [ -n "$(git status --porcelain)" ]; then
 fi
 
 # Update version in package.json
-current_version=$(node -p "require('./package.json').version")
+current_version=$(jq -er '.version' package.json)
 if [ "$current_version" != "$version" ]; then
     echo "Updating version in package.json from $current_version to $version..."
     pnpm version "$version" --no-git-tag-version
@@ -107,7 +107,7 @@ fi
 # Verify package.json is now at the target version. This distinguishes the
 # benign "already bumped" case (nothing to commit) from a version update that
 # silently failed to take effect.
-actual_version=$(node -p "require('./package.json').version")
+actual_version=$(jq -er '.version' package.json)
 if [ "$actual_version" != "$version" ]; then
     echo "Error: package.json version is $actual_version but expected $version." >&2
     exit 1
