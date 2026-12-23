@@ -3,12 +3,8 @@
     "allowUnreachableCode": true,
     "allowJs": false,
     "declaration": true,
-    "lib": [
-      "es2022"
-    ],
-    "types": [
-      "node"
-    ],
+    "lib": ["es2022"],
+    "types": ["node"],
     "module": "NodeNext",
     "outDir": "dist",
     "pretty": true,
@@ -22,10 +18,6 @@
     "moduleResolution": "NodeNext"
   },
   "compileOnSave": false,
-  "include": [
-    "src"
-  ],
-  "exclude": [
-    "**/*.spec.ts"
-  ]
+  "include": ["src"],
+  "exclude": ["**/*.spec.ts"]
 }
